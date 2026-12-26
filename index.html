@@ -203,23 +203,23 @@ function stars(now){
 requestAnimationFrame(stars);
 build();fit();
 let start,p=0;
-requestAnimationFrame(function frame(now){
+function frame(now){
  start??=now;p=Math.min(1,(now-start)/10000);
  paint(p);
  if(p>.85)msg.classList.add('on');
  if(p<1)requestAnimationFrame(frame);
+}
+addEventListener('DOMContentLoaded',()=>{
+ const gift=document.getElementById('gift');
+ const song=document.getElementById('song');
+ let begun=false;
+ const begin=()=>{if(begun)return;begun=true;gift.remove();requestAnimationFrame(frame)};
+ gift.style.visibility='hidden';
+ song.play().then(begin).catch(()=>gift.style.visibility='visible');
+ gift.onclick=()=>{song.play().catch(()=>{});begin()};
 });
-new ResizeObserver(()=>{fit();paint(p)}).observe(c);
 </script>
-<audio id="song" src="sarki.mp3" loop autoplay preload="auto"></audio>
-<span id="hint" style="position:fixed;top:calc(14px + env(safe-area-inset-top,0px));width:100%;left:0;opacity:.7;pointer-events:none">Ekrana dokun ♫</span>
-<script>
-const song=document.getElementById('song'),hint=document.getElementById('hint');
-const go=()=>song.play().catch(()=>{});
-song.onplaying=()=>hint.remove();
-['pointerup','click','keydown'].forEach(e=>addEventListener(e,go));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!hint.isConnected)go()});
-go();
-</script>
+<audio id="song" src="sarki.mp3" loop preload="auto"></audio>
+<button id="gift" style="position:fixed;inset:0;z-index:5;width:100%;border:0;background:transparent;color:#fff;font:500 clamp(24px,6vw,34px) 'Cormorant Garamond',Georgia,serif;cursor:pointer">Sana bir şey getirdim, dokun</button>
 </body>
 </html>
