@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Özür dilerim</title>
+<meta name="claude:search" content="An apology page where a realistic lily bouquet slowly appears and blooms over ten seconds on a dark green background, followed by a short message in Turkish. A digital flower bouquet for saying sorry.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{margin:0;height:100%}
+body{background:#000;color:#f6ece6;font-family:'Cormorant Garamond',Georgia,serif;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+canvas{flex:1;min-height:0;width:100%}
+div{padding:0 20px 22px;opacity:0;transition:opacity 2.5s}
+div.on{opacity:1}
+h1{font-weight:500;font-size:clamp(30px,8vw,46px);margin:0 0 4px}
+p{font-size:clamp(18px,4.8vw,23px);margin:0;line-height:1.6}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1"></canvas>
+<canvas id="c" role="img" aria-label="Yavaşça açan lilyum buketi"></canvas>
+<div id="m"><p lang="ko">기분 상하게 해서 정말 미안해.</p><p lang="ja">傷つけて本当にごめんね。</p><p lang="ro">Îmi pare foarte rău că te-am rănit.</p></div>
+<script>
+const c=document.getElementById('c'),main=c.getContext('2d'),off=document.createElement('canvas'),g=off.getContext('2d',{willReadFrequently:true}),msg=document.getElementById('m');
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
+const mixc=(a,b,t)=>a.map((v,i)=>mix(v,b[i],clamp(t)));
+const rgb=(a,l=1)=>`rgb(${a.map(v=>Math.min(255,v*l)|0)})`;
+const norm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const light=norm([-.4,.6,.7]);
+const rnd=i=>{const x=Math.sin(i*91.7)*43758.5;return x-Math.floor(x)};
+/* x, y, depth, facing x, facing y, size, max opening, start time */
+const flowers=[
+ [300,190,0,0,.55,128,1,3.6],
+ [180,265,30,-.55,.2,122,1,4.2],
+ [420,255,35,.6,.25,120,.95,4.6],
+ [250,345,90,-.2,-.05,132,1,5],
+ [380,370,80,.35,-.15,116,.9,5.4],
+ [145,150,-50,-.6,.7,95,0,3.2],
+ [440,130,-60,.55,.8,100,.05,3.4]];
+const tie=[300,575];
+
+function flower(f,k,t,items){
+ const [x,y,z,ax,ay,L0,max,s]=f;
+ const grow=ease((t-s+1.4)/2.4); if(!grow)return;
+ const o=ease((t-s)/4.4)*max, L=L0*mix(.25,1,grow);
+ const A=norm([ax,ay,.75]),U=norm(cross([0,1,0],A)),V=cross(A,U);
+ const world=(a,b,d)=>[0,1,2].map(i=>[x,y,z][i]+U[i]*a+V[i]*b+A[i]*d);
+ for(let p=0;p<6;p++){
+  const inner=p%2, a=p*Math.PI/3+k*.7, cr=Math.cos(a), sr=Math.sin(a);
+  const N=16,M=10,P=[],spine=[];
+  let r=4+inner,d=0;
+  for(let i=0;i<=N;i++){
+   const u=i/N, th=mix(.32,.75,o)+mix(-.65,1.25,o)*u*u+(inner?-.06:.04)*o;
+   spine.push([r,d,th]); r+=Math.sin(th)*L/N; d+=Math.cos(th)*L/N;
+  }
+  for(let i=0;i<=N;i++){
+   const u=i/N,[r0,d0,th]=spine[i];
+   const w=L*(inner?.24:.18)*Math.pow(Math.sin(Math.PI*Math.min(.985,Math.pow(u,.8))),.85)+1.5;
+   P.push([]);
+   for(let j=0;j<=M;j++){
+    const v=j/M*2-1;
+    const lift=w*(mix(.75,.28,o)*v*v-.1*Math.exp(-v*v*30))+Math.sin(u*34+p)*L*.012*v**4*o;
+    const rr=r0-Math.cos(th)*lift, dd=d0+Math.sin(th)*lift, side=v*w;
+    P[i].push(world(cr*rr-sr*side,sr*rr+cr*side,dd));
+   }
+  }
+  for(let i=0;i<N;i++)for(let j=0;j<M;j++){
+   const q=[P[i][j],P[i+1][j],P[i+1][j+1],P[i][j+1]];
+   let n=norm(cross(q[2].map((v,m)=>v-q[0][m]),q[3].map((v,m)=>v-q[1][m])));
+   const lit=.68+.38*Math.abs(n[0]*light[0]+n[1]*light[1]+n[2]*light[2]);
+   const u=(i+.5)/N, v=Math.abs((j+.5)/M*2-1);
+   let col=mixc([252,244,240],[214,62,120],(1-v*1.15)*(1.25-u*.8));
+   col=mixc(col,[176,190,100],(.34-u)*3.4*(1-v*.5));
+   if(!max||o<.5) col=mixc(col,[188,204,150],(1-o*2)*.75);
+   items.push({q,c:rgb(col,lit),z:(q[0][2]+q[2][2])/2});
+  }
+  if(o>.3)for(let n=0;n<22;n++){
+   const i=3+(rnd(n+p*31+k)*7|0), j=3+(rnd(n*7+p+k*13)*5|0);
+   const q=P[i][j],e=P[i+1][j+1],h=rnd(n+k+p);
+   const pt=q.map((v,m)=>mix(v,e[m],h));
+   items.push({dot:pt,r:(.7+rnd(n*3)*1.5)*(o-.3)/.7,c:'#7d1038',z:pt[2]+3});
+  }
+ }
+ if(o>.25)for(let n=0;n<7;n++){
+  const a=n*1.05+k, sp=n<6?.34:.05, len=L*(n<6?.82:.98)*ease((o-.25)*1.5);
+  const pts=[];
+  for(let i=0;i<=8;i++){const u=i/8,r=sp*len*u*u;pts.push(world(Math.cos(a)*r,Math.sin(a)*r+u*u*len*.14,u*len))}
+  for(let i=0;i<8;i++)items.push({line:[pts[i],pts[i+1]],w:n<6?1.7:2.8,c:'#cfe0a2',z:pts[i+1][2]+6});
+  const e=pts[8];
+  items.push(n<6?{anther:e,a:a,c:'#8a3b16',z:e[2]+8}:{dot:e,r:4,c:'#9a4560',z:e[2]+8});
+ }
+}
+
+const X=p=>p[0],Y=p=>p[1];
+function leaf(x0,y0,x1,y1,bend,w,p){
+ if(p<=0)return;
+ const ex=mix(x0,x1,p),ey=mix(y0,y1,p),dx=ex-x0,dy=ey-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
+ const mx=x0+dx/2+nx*bend,my=y0+dy/2+ny*bend;
+ const gr=g.createLinearGradient(mx-nx*w,my-ny*w,mx+nx*w,my+ny*w);
+ gr.addColorStop(0,'#1f4a2c');gr.addColorStop(.5,'#679455');gr.addColorStop(1,'#234f2e');
+ g.fillStyle=gr;g.beginPath();g.moveTo(x0,y0);
+ g.quadraticCurveTo(mx+nx*w*p,my+ny*w*p,ex,ey);g.quadraticCurveTo(mx-nx*w*p,my-ny*w*p,x0,y0);g.fill();
+ g.strokeStyle='#a9c58a66';g.lineWidth=1.2;g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(mx,my,ex,ey);g.stroke();
+}
+function poly(pts,a,b,alpha){
+ if(!alpha)return;
+ g.globalAlpha=alpha;
+ const gr=g.createLinearGradient(120,350,480,720);gr.addColorStop(0,a);gr.addColorStop(1,b);
+ g.fillStyle=gr;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(p),Y(p)):g.moveTo(X(p),Y(p)));g.closePath();g.fill();
+ g.globalAlpha=1;
+}
+function scene(t){
+ off.width=600;off.height=760;
+ const paper=ease((t-1.2)/2.5);
+ poly([[75,280],[190,345],[300,290],[415,345],[530,265],[345,600],[255,600]],'#b9a58f','#7d6a5a',paper);
+ flowers.forEach((f,k)=>{
+  const p=ease((t-k*.18)/3);if(!p)return;
+  const sx=tie[0]+(k-3)*7,ex=mix(sx,f[0],p),ey=mix(tie[1],f[1],p);
+  g.strokeStyle=k%2?'#4f7a3c':'#3d6531';g.lineWidth=8;g.lineCap='round';
+  g.beginPath();g.moveTo(600-sx,735);g.lineTo(sx,tie[1]);
+  g.quadraticCurveTo(sx,mix(tie[1],ey,.6),ex,ey);g.stroke();
+ });
+ [[260,520,70,250,35],[340,520,535,235,-35],[280,500,110,400,-25],[320,500,500,390,25],[295,470,215,110,-30],[305,470,375,105,30],[290,520,190,420,30]]
+  .forEach((l,i)=>leaf(...l,28,ease((t-1.5-i*.3)/3)));
+ rose(300,330,62);rose(225,215,45);rose(385,190,45);rose(305,425,48);
+ const items=[];flowers.forEach((f,k)=>flower(f,k,t,items));
+ items.sort((a,b)=>a.z-b.z);
+ const sy=p=>p[1];
+ for(const it of items){
+  g.fillStyle=g.strokeStyle=it.c;
+  if(it.q){g.lineWidth=.8;g.beginPath();it.q.forEach((p,i)=>i?g.lineTo(p[0],sy(p)):g.moveTo(p[0],sy(p)));g.closePath();g.fill();g.stroke()}
+  else if(it.line){g.lineWidth=it.w;g.beginPath();g.moveTo(it.line[0][0],it.line[0][1]);g.lineTo(it.line[1][0],it.line[1][1]);g.stroke()}
+  else{const p=it.dot||it.anther;g.beginPath();it.dot?g.arc(p[0],p[1],it.r,0,7):g.ellipse(p[0],p[1],7,2.8,it.a,0,7);g.fill()}
+ }
+ butterfly();
+ poly([[65,335],[190,420],[300,400],[420,420],[540,335],[325,605],[275,605]],'#c68a9b','#955e70',1);
+ poly([[65,335],[110,350],[300,590],[280,605]],'#e2b0be','#b57b8d',1);
+ poly([[540,335],[495,350],[300,590],[320,605]],'#e2b0be','#a86f82',1);
+ poly([[260,610],[340,610],[385,685],[345,712],[300,700],[250,712],[215,685]],'#e89aae','#b96a80',1);
+ poly([[258,588],[342,588],[340,616],[260,616]],'#ffffff','#cfc4c6',1);
+ poly([[330,600],[352,600],[362,665],[385,725],[366,730],[342,672]],'#ffffff','#d8ced0',1);
+}
+function rose(x,y,r){
+ for(let i=34;i>0;i--){
+  const a=i*2.4,d=r*i/40,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.85,q=r*(.22+i/90);
+  g.fillStyle=rgb([238,218,180],1.05-i/110);g.beginPath();g.arc(px,py,q,0,7);g.fill();
+  g.strokeStyle='#9c7f58';g.lineWidth=2.5;g.beginPath();g.arc(px,py,q,a-1.2,a+1.2);g.stroke();
+ }
+}
+function butterfly(){
+ for(const [x,y,rx,ry,a] of [[455,92,48,30,.5],[470,140,34,24,-.5],[505,100,30,20,-.6]]){
+  g.fillStyle='#1673e6';g.strokeStyle='#0a2f80';g.lineWidth=6;g.beginPath();g.ellipse(x,y,rx,ry,a,0,7);g.fill();g.stroke();
+ }
+ g.strokeStyle='#6b4a32';g.lineWidth=7;g.beginPath();g.moveTo(445,125);g.lineTo(530,112);g.stroke();
+}
+const S=4.4,word='미안해ごめんねiartămă';
+let cells,shown=0;
+function build(){
+ scene(10);
+ const data=g.getImageData(0,0,600,760).data;cells=[];
+ for(let row=0;row*S<755;row++)for(let col=0;col*S<595;col++){
+  const x=col*S,y=row*S,i=((y+S/2|0)*600+(x+S/2|0))*4;
+  if(data[i+3]<120)continue;
+  cells.push({x,y,c:[data[i],data[i+1],data[i+2]],ch:word[(col+row*3)%word.length],
+   at:(1-y/760)*.78+rnd(col*131+row)*.22});
+ }
+ cells.sort((a,b)=>a.at-b.at);
+}
+function fit(){
+ const W=c.clientWidth,H=c.clientHeight,d=Math.min(2,devicePixelRatio||1);
+ c.width=W*d;c.height=H*d;
+ const s=Math.min(W/490,H/700)*d;
+ main.setTransform(s,0,0,s,c.width/2-300*s,c.height/2-395*s);
+ main.font=`bold ${S*1.25}px monospace`;main.textBaseline='top';shown=0;
+}
+function paint(p){
+ const n=Math.floor(cells.length*p);
+ for(;shown<n;shown++){
+  const k=cells[shown];
+  main.fillStyle=rgb(k.c,.68);main.fillRect(k.x,k.y,S+.2,S+.2);
+  main.fillStyle=rgb(k.c,1.3);main.fillText(k.ch,k.x,k.y-.5);
+ }
+}
+const sky=document.getElementById('sky'),k=sky.getContext('2d');
+function stars(now){
+ const w=innerWidth,h=innerHeight,t=now/1000;
+ if(sky.width!==w||sky.height!==h){sky.width=w;sky.height=h}
+ k.clearRect(0,0,w,h);
+ for(let i=0;i<110;i++){k.fillStyle=`rgba(255,255,255,${.25+.35*(1+Math.sin(t*2+i))/2})`;k.fillRect(rnd(i+1)*w,rnd(i+500)*h,1.6,1.6)}
+ for(let i=0;i<5;i++){
+  const q=t/(2.6+i*.7)+i*.37,n=Math.floor(q),p=(q-n)*2.2;
+  if(p>1)continue;
+  const x=(.15+rnd(n*7+i)*1.1)*w-p*w*.45,y=rnd(n*3+i+9)*h*.55+p*h*.3;
+  const l=Math.hypot(w*.45,h*.3),dx=w*.45/l*110,dy=-h*.3/l*110;
+  const gr=k.createLinearGradient(x,y,x+dx,y+dy);
+  gr.addColorStop(0,`rgba(255,255,255,${Math.sin(p*Math.PI)})`);gr.addColorStop(1,'rgba(255,255,255,0)');
+  k.strokeStyle=gr;k.lineWidth=2;k.beginPath();k.moveTo(x,y);k.lineTo(x+dx,y+dy);k.stroke();
+ }
+ requestAnimationFrame(stars);
+}
+requestAnimationFrame(stars);
+build();fit();
+let start,p=0;
+requestAnimationFrame(function frame(now){
+ start??=now;p=Math.min(1,(now-start)/10000);
+ paint(p);
+ if(p>.85)msg.classList.add('on');
+ if(p<1)requestAnimationFrame(frame);
+});
+new ResizeObserver(()=>{fit();paint(p)}).observe(c);
+</script>
+<button id="play" style="position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));padding:10px 16px;border:1px solid #fff8;border-radius:20px;background:#000a;color:#fff;font:16px Georgia,serif">♫ Müziği aç</button>
+<script>
+document.getElementById('play').onclick=e=>{
+ const f=document.createElement('iframe');
+ f.src='https://www.youtube.com/embed/3omeDs9uXFI?autoplay=1&loop=1&playlist=3omeDs9uXFI&playsinline=1';
+ f.allow='autoplay; encrypted-media';f.title='Şarkı';f.referrerPolicy='strict-origin-when-cross-origin';
+ f.style.cssText='position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top,0px));width:200px;height:200px;border:0;border-radius:10px';
+ e.target.replaceWith(f);
+};
+</script>
+</body>
+</html>
