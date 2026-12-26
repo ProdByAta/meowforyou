@@ -211,15 +211,15 @@ requestAnimationFrame(function frame(now){
 });
 new ResizeObserver(()=>{fit();paint(p)}).observe(c);
 </script>
-<button id="play" style="position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));padding:10px 16px;border:1px solid #fff8;border-radius:20px;background:#000a;color:#fff;font:16px Georgia,serif">♫ Müziği aç</button>
+<audio id="song" src="sarki.mp3" loop autoplay preload="auto"></audio>
+<span id="hint" style="position:fixed;top:calc(14px + env(safe-area-inset-top,0px));width:100%;left:0;opacity:.7;pointer-events:none">Ekrana dokun ♫</span>
 <script>
-document.getElementById('play').onclick=e=>{
- const f=document.createElement('iframe');
- f.src='https://www.youtube.com/embed/3omeDs9uXFI?autoplay=1&loop=1&playlist=3omeDs9uXFI&playsinline=1';
- f.allow='autoplay; encrypted-media';f.title='Şarkı';f.referrerPolicy='strict-origin-when-cross-origin';
- f.style.cssText='position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top,0px));width:200px;height:200px;border:0;border-radius:10px';
- e.target.replaceWith(f);
-};
+const song=document.getElementById('song'),hint=document.getElementById('hint');
+const go=()=>song.play().catch(()=>{});
+song.onplaying=()=>hint.remove();
+['pointerup','click','keydown'].forEach(e=>addEventListener(e,go));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!hint.isConnected)go()});
+go();
 </script>
 </body>
 </html>
